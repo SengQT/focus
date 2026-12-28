@@ -4,6 +4,10 @@ import Quickshell.Io
 
 ShellRoot {
     IpcHandler {
+        target: "theme"
+        function reload(): void { Theme.reload() }
+    }
+    IpcHandler {
         target: "timer"
         function toggle(): void { card.toggle() }
     }

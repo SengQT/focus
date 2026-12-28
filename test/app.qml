@@ -27,8 +27,15 @@ ShellRoot {
     TestCase {
         id: test
         parent: card.contentItem
-        when: root.phase === "restart" || card.backingWindowVisible
+        when: pill.backingWindowVisible
         function test_app() {
+            pill.windowHere = true
+            if (root.phase === "first") {
+                root.check("something to click before any timer", pill.text === "Focus")
+                root.shot("pill-idle", pill)
+                test.mouseClick(pill.contentItem)
+                test.tryVerify(() => card.backingWindowVisible, 2000)
+            }
             if (root.phase === "first") root.first()
             else if (root.phase === "restart") root.restart()
             else if (root.phase === "readonly") root.readOnly()
@@ -37,13 +44,12 @@ ShellRoot {
             Qt.quit()
         }
     }
-    Component.onCompleted: if (phase !== "restart") card.toggle()
 
     function first() {
         shot("set")
         type("0")
         test.keyClick(Qt.Key_Return)
-        check("zero is refused", !Countdown.active && Countdown.error !== "" && card.open && !pill.visible)
+        check("zero is refused", !Countdown.active && Countdown.error !== "" && card.open && pill.text === "Focus")
         shot("refused")
         test.keyClick(Qt.Key_Escape)
         card.toggle()
@@ -64,8 +70,12 @@ ShellRoot {
         check("a second start changes nothing", Countdown.endsAt === end)
         test.wait(1300)
         check("it counts", Countdown.text === "23:59:58" || Countdown.text === "23:59:59")
-        check("the pill counts", pill.visible && pill.text === Countdown.text)
+        check("the pill counts", pill.text === Countdown.text)
         shot("pill", pill)
+        const small = pill.implicitHeight
+        pill.windowHere = false
+        check("bigger under the clock on an empty workspace", pill.implicitHeight > small && pill.text === Countdown.text)
+        pill.windowHere = true
         card.toggle()
         shot("running-open")
         test.keyClick(Qt.Key_Space)
@@ -77,6 +87,9 @@ ShellRoot {
         test.keyClick(Qt.Key_Return)
         test.keyClick(Qt.Key_Return)
         check("stop closes, a second Enter starts nothing", !Countdown.active && !card.open && Countdown.error === "")
+        pill.windowHere = false
+        check("an empty workspace shows time, not a word", pill.text === "00:00:00")
+        pill.windowHere = true
         card.toggle()
         test.mouseClick(card.contentItem, card.width / 2 - 104, card.height / 2 - 40)
         type("3")
@@ -91,14 +104,14 @@ ShellRoot {
         test.tryVerify(() => Countdown.finished, 6000)
         check("ends on time", Date.now() >= Countdown.endsAt && Date.now() - Countdown.endsAt < 1000)
         test.tryVerify(() => alarm.rings >= 2, 5000)
-        check("the pill says it", pill.visible && pill.text === "Time is up")
+        check("the pill says it", pill.text === "Time is up")
         shot("pill-finished", pill)
         check("the end does not take the keyboard", !card.open)
         test.mouseClick(pill.contentItem)
         test.tryVerify(() => card.backingWindowVisible, 2000)
         shot("finished")
         test.keyClick(Qt.Key_Return)
-        check("done clears it", !Countdown.active && !card.open && !pill.visible)
+        check("done clears it", !Countdown.active && !card.open && pill.text === "Focus")
         const rings = alarm.rings
         test.wait(2300)
         check("done silences it", alarm.rings === rings)
@@ -126,7 +139,7 @@ ShellRoot {
         check("stops unsaved and says so", !Countdown.active && Countdown.error !== "")
         card.open = false
         Countdown.report("late problem")
-        check("a problem shows while the card is closed", pill.visible && !card.visible)
+        check("a problem shows while the card is closed", pill.text === "Timer problem" && !card.visible)
         Countdown.start("0", "0", "30")
         check("runs unsaved and says so", Countdown.active && Countdown.error !== "")
     }

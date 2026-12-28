@@ -1,32 +1,34 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 
 PanelWindow {
     id: root
-    readonly property int clockWidth: 212
-    readonly property string text: !Countdown.active ? "Timer problem" : (Countdown.finished ? "Time is up" : Countdown.text) + (Countdown.error !== "" ? "  !" : "")
+    property bool windowHere: (Hyprland.focusedWorkspace?.toplevels.values.length ?? 0) > 0
+    readonly property int clockWidth: 228
+    readonly property int bigClockBottom: 298
+    readonly property string text: !Countdown.active ? (Countdown.error !== "" && !cardOpen ? "Timer problem" : windowHere ? "Focus" : Countdown.text) : (Countdown.finished ? "Time is up" : Countdown.text) + (Countdown.error !== "" ? "  !" : "")
     required property bool cardOpen
     signal clicked()
 
-    visible: Countdown.active || Countdown.error !== "" && !cardOpen
     screen: Quickshell.screens[0]
-    anchors { bottom: true; right: true }
-    margins { bottom: 10; right: 10 + clockWidth + 8 } // qmllint disable missing-property
+    anchors { top: !root.windowHere; bottom: root.windowHere; right: root.windowHere }
+    margins { top: bigClockBottom + 12; bottom: 10; right: 10 + clockWidth + 8 } // qmllint disable missing-property
     exclusionMode: ExclusionMode.Ignore
     implicitWidth: words.implicitWidth + 36
-    implicitHeight: 57
+    implicitHeight: windowHere ? 57 : words.implicitHeight + 16
     color: "transparent"
     WlrLayershell.namespace: "focus-timer"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: windowHere ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: Qt.alpha(Theme.mist, 0.85)
-        border.width: 1
-        border.color: Countdown.error !== "" ? Theme.sun : Theme.glassEdge
+        color: root.windowHere ? Qt.alpha(Theme.mist, 0.85) : "transparent"
+        border.width: root.windowHere ? 1 : 0
+        border.color: Countdown.error !== "" && !root.cardOpen ? Theme.sun : Theme.glassEdge
         Accessible.role: Accessible.Button
         Accessible.name: "Focus timer: " + root.text
         Accessible.description: Countdown.error
@@ -35,8 +37,15 @@ PanelWindow {
             id: words
             anchors.centerIn: parent
             text: root.text
-            color: Countdown.finished || area.containsMouse ? Theme.accentText : Theme.slate
-            font { family: Theme.textFont; pixelSize: 13; weight: Font.DemiBold; features: ({ "tnum": 1 }) }
+            color: Countdown.finished || area.containsMouse ? Theme.accentText : root.windowHere ? Theme.slate : Theme.clock
+            style: root.windowHere ? Text.Normal : Text.Outline
+            styleColor: Theme.clockShadow
+            font {
+                family: root.windowHere ? Theme.textFont : "JetBrainsMono Nerd Font"
+                pixelSize: root.windowHere ? 13 : 64
+                weight: root.windowHere ? Font.DemiBold : Font.ExtraBold
+                features: ({ "tnum": 1 })
+            }
         }
         MouseArea {
             id: area

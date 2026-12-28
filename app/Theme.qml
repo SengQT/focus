@@ -8,7 +8,7 @@ Singleton {
     readonly property string dir: Quickshell.env("HOME") + "/.config/sakura-themes/current/"
     readonly property string iconFont: "JetBrainsMono Nerd Font Propo"
     readonly property string textFont: "Adwaita Sans"
-    readonly property var roles: ["mist", "steel", "slate", "sakura", "accentText", "sun", "glass", "glassEdge"]
+    readonly property var roles: ["mist", "steel", "slate", "sakura", "accentText", "sun", "glass", "glassEdge", "clock", "clockShadow"]
 
     property color mist: "#f2f2f0"
     property color steel: "#5e7181"
@@ -18,6 +18,8 @@ Singleton {
     property color sun: "#c7543a"
     property color glass: Qt.alpha("#f2f2f0", 0.8)
     property color glassEdge: Qt.alpha("#3d495b", 0.4)
+    property color clock: "#ffffff"
+    property color clockShadow: Qt.alpha("#000000", 0.8)
     property real radius: 14
 
     function glyph(code) { return String.fromCodePoint(code) }

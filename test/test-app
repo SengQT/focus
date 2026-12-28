@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 cp -r "$repo/app" "$tmp/app"
 cp "$repo/test/app.qml" "$tmp/app/shell.qml"
-sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' -e '/^    exclusionMode:/d' -e '/^    margins {/d' -e '/^    anchors { bottom:/d' \
+sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' -e '/^    exclusionMode:/d' -e '/^    margins {/d' -e '/^    anchors { top: !root/d' \
     -e 's/^    anchors { top: true; bottom: true.*/    implicitWidth: 1920; implicitHeight: 969/' "$tmp/app/FocusCard.qml" "$tmp/app/TimerPill.qml"
 mkdir "$tmp/bin"
 printf '#!/bin/sh\n[ "$PHASE" != broken ] || exit 1\nsleep 0.2\n' >"$tmp/bin/pw-play"
@@ -22,7 +22,7 @@ esac
 END
 chmod +x "$tmp/bin/"*
 export QT_QPA_PLATFORM=offscreen PATH="$tmp/bin:$PATH" T="${SHOTS:-$tmp}"
-unset WAYLAND_DISPLAY
+unset WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 qs=$(command -v qs) timeout=$(command -v timeout)
 
 phase() {

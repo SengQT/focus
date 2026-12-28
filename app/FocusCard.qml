@@ -7,7 +7,6 @@ PanelWindow {
     property bool open: false
 
     function toggle() {
-        Theme.reload()
         open = !open
     }
     function start() {
