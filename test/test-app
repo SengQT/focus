@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+cp "$repo/test/app.qml" "$tmp/app/shell.qml"
+sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' -e '/^    exclusionMode:/d' -e '/^    margins {/d' -e '/^    anchors { bottom:/d' \
+    -e 's/^    anchors { top: true; bottom: true.*/    implicitWidth: 1920; implicitHeight: 969/' "$tmp/app/FocusCard.qml" "$tmp/app/TimerPill.qml"
+mkdir "$tmp/bin"
+printf '#!/bin/sh\n[ "$PHASE" != broken ] || exit 1\nsleep 0.2\n' >"$tmp/bin/pw-play"
+cat >"$tmp/bin/notify-send" <<'END'
+#!/bin/bash
+trap 'echo closed >>"$XDG_DATA_HOME/notes"; exit 0' INT
+echo shown >>"$XDG_DATA_HOME/notes"
+case $PHASE in
+    done) sleep 0.5; echo done ;;
+    closed) sleep 0.5 ;;
+    broken) exit 1 ;;
+    *) for _ in {1..100}; do sleep 0.1; done ;;
+esac
+END
+chmod +x "$tmp/bin/"*
+export QT_QPA_PLATFORM=offscreen PATH="$tmp/bin:$PATH" T="${SHOTS:-$tmp}"
+unset WAYLAND_DISPLAY
+qs=$(command -v qs) timeout=$(command -v timeout)
+
+phase() {
+    local data="$tmp/$1" log="$tmp/$2.log" path="$PATH" status=0
+    [[ $2 != missing ]] || path="$tmp/nothing"
+    mkdir -p "$data/focus"
+    if [[ $2 == readonly ]]; then
+        echo "$(($(date +%s%3N) + 60000))" >"$data/focus/ends-at"
+        chmod -R a-w "$data"
+    fi
+    PHASE=$2 XDG_DATA_HOME="$data" env --default-signal=INT PATH="$path" "$timeout" 25 "$qs" -p "$tmp/app" >"$log" 2>&1 || status=$?
+    if [[ $status != 0 ]] || ! grep -q "phase $2 ok" "$log" || grep -qE 'TypeError|ReferenceError|FAIL' "$log"; then
+        cat "$log" >&2
+        return 1
+    fi
+    if [[ $2 == restart && $(cat "$data/notes") != $'shown\nclosed' ]]; then
+        echo "expected one notification, taken away by Done, got: $(cat "$data/notes")" >&2
+        return 1
+    fi
+}
+
+{ phase main first && phase main restart; } & jobs=($!)
+for name in done closed broken missing readonly; do phase "$name" "$name" & jobs+=($!); done
+failed=0
+for job in "${jobs[@]}"; do wait "$job" || failed=1; done
+[[ $failed == 0 ]] || exit 1
+echo "app: ok"

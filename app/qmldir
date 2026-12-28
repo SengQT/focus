@@ -1,0 +1,8 @@
+singleton Theme 1.0 Theme.qml
+singleton Countdown 1.0 Countdown.qml
+Alarm 1.0 Alarm.qml
+ErrorText 1.0 ErrorText.qml
+FocusCard 1.0 FocusCard.qml
+NumberField 1.0 NumberField.qml
+TextButton 1.0 TextButton.qml
+TimerPill 1.0 TimerPill.qml
